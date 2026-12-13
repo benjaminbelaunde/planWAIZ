@@ -1,31 +1,56 @@
-# Assistive Weekly Planner MVP
+# PlanWAIZ
 
-Hackathon-ready MVP for a Telegram-driven day and week planner with a lightweight web calendar UI, separate task and event planning, rule-based scheduling, task splitting, replanning, and optional healthy activity suggestions.
+A weekly planner that fits flexible work around fixed commitments. Tell it “I’m 45 minutes late” and review a revised schedule before syncing it to Google Calendar.
 
-## What is included
+[Run locally](#run-locally) · [Try a scenario](#try-a-scenario) · [Telegram commands](#telegram-commands) · [Integrations](#optional-integrations)
 
-- Zero-dependency Node.js server
-- Telegram webhook and command parser
-- LLM-backed natural language agent with prompt file and tool router
-- Separate `Task` and immutable `Event` request handling
-- Google Calendar read/write hooks using manual access tokens
-- Rule-based scheduling engine
-- Persistent local JSON storage
-- Lightweight week-view web UI
+## How it works
 
-## Quick start
+The planner separates **events** with fixed times from **tasks** that can move or split into smaller blocks. A language model can interpret requests, while a rule-based scheduler decides where work fits. The calendar view lets you review the result before accepting it.
 
-1. Copy `.env.example` to `.env`.
-2. Fill in any values you have available. The app still runs without Telegram or Google tokens.
-3. Start the app:
+```mermaid
+flowchart TD
+    A[Web UI or Telegram] --> B{Request type}
+    B -->|Command| C[Command parser]
+    B -->|Natural language| D[Agent or local parser]
+    C --> E[Tasks and fixed events]
+    D --> E
+    E --> F[Rule-based scheduler]
+    F --> G[Review proposed week]
+    G -->|Revise| E
+    G -->|Accept with sync enabled| H[Google Calendar]
+```
 
-```bash
+## Run locally
+
+Use a recent Node.js release and npm. The web app runs without API credentials or external packages.
+
+```sh
+git clone https://github.com/benjaminbelaunde/planWAIZ.git
+cd planWAIZ
+cp .env.example .env
 npm start
 ```
 
-4. Open `http://localhost:3000`.
+Open [localhost:3000](http://localhost:3000) and set your work hours and preferences. Leave credentials blank for the local demo.
 
-## AI setup
+## Try a scenario
+
+1. Add a fixed meeting tomorrow afternoon.
+2. Enter `/add Finish deck in 120m by tomorrow 5pm priority high`.
+3. Run `/plan` and check how the deck fits around the meeting.
+4. Enter `/replan delayed 45`. Compare the new proposal with the first one. The meeting stays fixed.
+5. If you need shorter work sessions, try `/split <task-id> 3` with the task’s ID and plan again.
+
+## Tests
+
+```sh
+npm test
+```
+
+## Optional integrations
+
+### Natural language
 
 To enable natural-language Telegram handling and explicit online factual lookups, add these to `.env`:
 
@@ -36,18 +61,7 @@ OPENAI_MODEL=gpt-5.4
 
 If `OPENAI_API_KEY` is missing, the app falls back to a local heuristic parser and disables real online lookup.
 
-## Demo flow
-
-1. Complete the setup form with work hours and wellness preferences.
-2. Add tasks in the UI or send Telegram-style commands to the webhook.
-3. Send plain-English messages like “I need to finish the deck tomorrow before 5” or “I’m 45 minutes late.”
-4. Add fixed events like “Tomorrow night dinner” or “Tomorrow dinner at a pizza place in Berkeley.”
-5. Generate a plan for the week.
-6. Review the proposed plan in the web calendar.
-7. Accept the plan to write to Google Calendar if a valid token is configured.
-8. Replan when a task is delayed or split a large task into smaller blocks.
-
-## Telegram commands
+### Telegram commands
 
 Send these to `POST /api/telegram/webhook` using a Telegram update payload, or mirror them in the UI:
 
@@ -71,11 +85,15 @@ Non-command natural language now also works. Examples:
 - `Break down the investor deck into 3 parts`
 - `What are the opening hours for my gym tonight?`
 
-## Google Calendar auth
+### Google Calendar
 
-For hackathon speed, the server expects a valid `GOOGLE_ACCESS_TOKEN` with Calendar scope in `.env`. It uses:
+To enable sync, supply a valid `GOOGLE_ACCESS_TOKEN` with Calendar scope in `.env`. The server uses:
 
 - `GET /calendar/v3/calendars/{calendarId}/events`
 - `POST /calendar/v3/calendars/{calendarId}/events`
 
 If the token is missing, the app stays fully usable in local-only mode and reports the sync limitation in the UI.
+
+## Limitations
+
+This prototype stores data in local JSON files and uses a manually supplied Calendar token. Keep credentials and personal schedules out of version control. Use test data when evaluating the integrations.
